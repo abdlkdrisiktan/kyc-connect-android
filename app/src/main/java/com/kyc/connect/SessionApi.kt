@@ -26,14 +26,19 @@ suspend fun claimSession(sessionUrl: String): String = withContext(Dispatchers.I
     }
 }
 
-suspend fun sendResult(sessionUrl: String, token: String, success: Boolean): Unit = withContext(Dispatchers.IO) {
+suspend fun sendResult(
+    sessionUrl: String,
+    token: String,
+    success: Boolean,
+    identity: JSONObject? = null,
+): Unit = withContext(Dispatchers.IO) {
     val connection = open("$sessionUrl/result")
     try {
         connection.requestMethod = "POST"
         connection.doOutput = true
         connection.setRequestProperty("Content-Type", "application/json")
         connection.setRequestProperty("Authorization", "Bearer $token")
-        val body = JSONObject().put("success", success).toString()
+        val body = JSONObject().put("success", success).put("identity", identity).toString()
         connection.outputStream.use { it.write(body.toByteArray()) }
         if (connection.responseCode != HttpURLConnection.HTTP_OK) {
             throw IOException("HTTP ${connection.responseCode}")
